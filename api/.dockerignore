@@ -1,0 +1,12 @@
+node_modules
+build
+dist
+.git
+.env
+.env.local
+*.log
+coverage
+tests
+.vscode
+.idea
+tmp

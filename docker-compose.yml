@@ -1,0 +1,176 @@
+# =============================================================================
+# TransitTrack — Docker Compose (Production)
+#
+# Services:
+#   - db       : PostgreSQL 16 (données persistées via volume)
+#   - redis    : Redis 7 (cache, rate limiting)
+#   - api      : AdonisJS 6 API (port 3333)
+#   - web      : Nuxt 3 SSR frontend (port 3000)
+#   - migrate  : One-shot — exécute les migrations + seeds au démarrage
+#
+# Usage:
+#   cp .env.docker .env
+#   # Éditer .env avec vos valeurs de production
+#   docker compose up -d
+#   docker compose logs -f
+#
+# Rebuild après modification du code:
+#   docker compose build --no-cache
+#   docker compose up -d
+# =============================================================================
+
+services:
+  # ---------------------------------------------------------------------------
+  # PostgreSQL 16
+  # ---------------------------------------------------------------------------
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-transittrack}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-transittrack_secret}
+      POSTGRES_DB: ${DB_DATABASE:-app}
+    ports:
+      - "${DB_PORT_EXPOSE:-5432}:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-transittrack}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ---------------------------------------------------------------------------
+  # Redis 7 (cache, rate limiting, sessions)
+  # ---------------------------------------------------------------------------
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "${REDIS_PORT_EXPOSE:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ---------------------------------------------------------------------------
+  # Migrations + Seeds (one-shot, runs then exits)
+  # ---------------------------------------------------------------------------
+  migrate:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+      target: builder
+    working_dir: /app
+    environment:
+      - TZ=UTC
+      - NODE_ENV=production
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_USER=${DB_USER:-transittrack}
+      - DB_PASSWORD=${DB_PASSWORD:-transittrack_secret}
+      - DB_DATABASE=${DB_DATABASE:-app}
+      - APP_KEY=${APP_KEY:-change_me_in_production}
+    depends_on:
+      db:
+        condition: service_healthy
+    command: >
+      sh -c "node ace migration:run --force && node ace db:seed"
+    restart: "no"
+
+  # ---------------------------------------------------------------------------
+  # API — AdonisJS 6 (port 3333)
+  # ---------------------------------------------------------------------------
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${API_PORT:-3333}:3333"
+    environment:
+      - TZ=UTC
+      - PORT=3333
+      - HOST=0.0.0.0
+      - NODE_ENV=production
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - APP_KEY=${APP_KEY:-change_me_in_production}
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_USER=${DB_USER:-transittrack}
+      - DB_PASSWORD=${DB_PASSWORD:-transittrack_secret}
+      - DB_DATABASE=${DB_DATABASE:-app}
+      - DB_ADMIN_DATABASE=${DB_ADMIN_DATABASE:-postgres}
+      - DB_SSL=${DB_SSL:-false}
+      - REDIS_URL=redis://redis:6379
+      - SESSION_DRIVER=${SESSION_DRIVER:-cookie}
+      - JWT_SECRET=${JWT_SECRET:-}
+      - JWT_EXPIRES_IN=${JWT_EXPIRES_IN:-7d}
+      - BASE_DOMAIN=${BASE_DOMAIN:-transittrack.com}
+      - LANDING_URL=${LANDING_URL:-https://transittrack.com}
+      - SMTP_HOST=${SMTP_HOST:-}
+      - SMTP_PORT=${SMTP_PORT:-}
+      - SMTP_SECURE=${SMTP_SECURE:-false}
+      - SMTP_USER=${SMTP_USER:-}
+      - SMTP_PASS=${SMTP_PASS:-}
+      - SMTP_FROM=${SMTP_FROM:-}
+      - STRIPE_SECRET_KEY=${STRIPE_SECRET_KEY:-}
+      - STRIPE_WEBHOOK_SECRET=${STRIPE_WEBHOOK_SECRET:-}
+      - STRIPE_PRICE_ID=${STRIPE_PRICE_ID:-}
+      - STRIPE_SUCCESS_URL=${STRIPE_SUCCESS_URL:-}
+      - STRIPE_CANCEL_URL=${STRIPE_CANCEL_URL:-}
+      - MASTER_ENCRYPTION_KEY=${MASTER_ENCRYPTION_KEY:-}
+      - RATE_LIMIT_WINDOW_SECONDS=${RATE_LIMIT_WINDOW_SECONDS:-60}
+      - RATE_LIMIT_MAX_REQUESTS=${RATE_LIMIT_MAX_REQUESTS:-120}
+      - FCM_PROJECT_ID=${FCM_PROJECT_ID:-}
+      - FCM_CLIENT_EMAIL=${FCM_CLIENT_EMAIL:-}
+      - FCM_PRIVATE_KEY=${FCM_PRIVATE_KEY:-}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    volumes:
+      - api_uploads:/app/uploads
+      - api_logs:/app/logs
+
+  # ---------------------------------------------------------------------------
+  # Web — Nuxt 3 SSR (port 3000)
+  # ---------------------------------------------------------------------------
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    environment:
+      - NUXT_PUBLIC_API_BASE=http://api:3333
+      - NUXT_PUBLIC_FIREBASE_API_KEY=${NUXT_PUBLIC_FIREBASE_API_KEY:-}
+      - NUXT_PUBLIC_FIREBASE_AUTH_DOMAIN=${NUXT_PUBLIC_FIREBASE_AUTH_DOMAIN:-}
+      - NUXT_PUBLIC_FIREBASE_PROJECT_ID=${NUXT_PUBLIC_FIREBASE_PROJECT_ID:-}
+      - NUXT_PUBLIC_FIREBASE_STORAGE_BUCKET=${NUXT_PUBLIC_FIREBASE_STORAGE_BUCKET:-}
+      - NUXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=${NUXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID:-}
+      - NUXT_PUBLIC_FIREBASE_APP_ID=${NUXT_PUBLIC_FIREBASE_APP_ID:-}
+      - NUXT_PUBLIC_FIREBASE_VAPID_PUBLIC_KEY=${NUXT_PUBLIC_FIREBASE_VAPID_PUBLIC_KEY:-}
+    depends_on:
+      api:
+        condition: service_healthy
+
+# =============================================================================
+# Volumes persistants
+# =============================================================================
+volumes:
+  pg_data:
+    driver: local
+  redis_data:
+    driver: local
+  api_uploads:
+    driver: local
+  api_logs:
+    driver: local

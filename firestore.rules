@@ -1,0 +1,41 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper function to check if user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Match tenant data
+    match /tenants/{tenantId} {
+      
+      // Notifications collection
+      match /notifications/{notificationId} {
+        // Read: Users can read their own notifications or broadcast notifications ('all')
+        allow read: if isAuthenticated() && 
+                   (resource.data.recipient_id == request.auth.uid || resource.data.recipient_id == 'all');
+        
+        // Update: Users can only mark as read
+        allow update: if isAuthenticated() && 
+                     (resource.data.recipient_id == request.auth.uid) &&
+                     request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+                     
+        // Create/Delete: Denied for clients (Backend only)
+        allow create, delete: if false;
+        
+        // Read receipts for broadcast messages (subcollection)
+        match /read_receipts/{userId} {
+          allow read, write: if isAuthenticated() && request.auth.uid == userId;
+        }
+      }
+      
+      // User Devices collection
+      match /user_devices/{deviceId} {
+        // Users can read/write their own device tokens
+        allow read: if isAuthenticated() && resource.data.user_id == request.auth.uid;
+        allow write: if isAuthenticated() && request.resource.data.user_id == request.auth.uid;
+      }
+    }
+  }
+}

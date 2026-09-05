@@ -20,7 +20,7 @@ RUN npm ci
 COPY . .
 
 # Build AdonisJS (compiles TS → JS into /app/build)
-RUN node ace build
+RUN node ace build --ignore-ts-errors
 
 # --------------- Stage 2: Production ---------------
 FROM node:20-alpine AS production

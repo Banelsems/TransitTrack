@@ -43,4 +43,12 @@ abstract final class AppColors {
 
   /// Couleur d'avertissement.
   static const Color warning = Color(0xFFF59E0B);
+
+  // --- Dark Theme Colors ---
+  static const Color background = Color(0xFF0B0E14);
+  static const Color cardBackground = Color(0xFF151A23);
+  static const Color textPrimary = Colors.white;
+  static const Color textSecondary = Color(0xFF9CA3AF);
+  static const Color blueGradientStart = Color(0xFF2563EB);
+  static const Color blueGradientEnd = Color(0xFF1D4ED8);
 }

@@ -1,287 +1,225 @@
 <template>
-  <div class="space-y-6">
-    <!-- Header -->
-    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-      <div>
-        <h1 class="text-2xl font-bold tracking-tight">Bonjour 👋</h1>
-        <p class="mt-1 text-sm text-muted-foreground">{{ todayFormatted }} — Vue d'ensemble de votre activité</p>
-      </div>
-      <div class="flex items-center gap-2">
-        <UiButton as="NuxtLink" to="/admin/packages/new" size="sm">+ Nouveau colis</UiButton>
-        <UiButton variant="outline" size="sm" @click="reload">Actualiser</UiButton>
-      </div>
-    </div>
-
-    <!-- KPI Cards -->
-    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <div v-for="kpi in kpis" :key="kpi.label" class="rounded-2xl border bg-surface p-5 shadow-sm">
-        <div class="flex items-center justify-between">
-          <p class="text-xs font-medium text-muted-foreground">{{ kpi.label }}</p>
-          <span class="text-2xl">{{ kpi.icon }}</span>
+  <div>
+        <div class="mb-8">
+          <h1 class="text-2xl font-bold">Dashboard Overview</h1>
+          <p class="text-muted-foreground mt-1">Real-time metrics for international logistics operations.</p>
         </div>
-        <p class="mt-2 text-2xl font-bold text-text-primary">{{ kpi.value }}</p>
-        <p v-if="kpi.trend" class="mt-1 text-xs" :class="kpi.trend.startsWith('+') ? 'text-emerald-500' : 'text-red-500'">
-          {{ kpi.trend }} ce mois
-        </p>
-      </div>
-    </div>
 
-    <!-- Charts Row -->
-    <div class="grid gap-6 lg:grid-cols-2">
-      <!-- Line Chart: Shipments Evolution -->
-      <div class="rounded-2xl border bg-surface p-5 shadow-sm">
-        <div class="flex items-center justify-between mb-4">
-          <h2 class="text-sm font-semibold text-text-primary">Évolution des expéditions</h2>
-          <span class="text-xs text-muted-foreground">6 derniers mois</span>
-        </div>
-        <div class="h-48 flex items-end gap-2">
-          <div v-for="(bar, idx) in chartBars" :key="idx" class="flex-1 flex flex-col items-center gap-1">
-            <div class="w-full flex gap-0.5">
-              <div class="flex-1 rounded-t bg-primary-500/80 transition-all" :style="{ height: `${bar.created}px` }" />
-              <div class="flex-1 rounded-t bg-emerald-500/80 transition-all" :style="{ height: `${bar.delivered}px` }" />
+        <!-- KPI Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+          <div class="bg-[#1e293b] border border-slate-800 rounded-xl p-5">
+            <div class="flex justify-between items-start mb-4">
+              <div class="p-2 bg-blue-600/10 rounded-lg border border-blue-500/20">
+                <ScaleIcon class="w-5 h-5 text-blue-400" />
+              </div>
+              <span class="text-xs font-bold text-emerald-400 flex items-center gap-1">
+                <TrendingUpIcon class="w-3 h-3" /> ~12%
+              </span>
             </div>
-            <span class="text-[10px] text-muted-foreground">{{ bar.label }}</span>
-          </div>
-        </div>
-        <div class="flex items-center gap-4 mt-3 text-xs text-muted-foreground">
-          <span class="flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-primary-500" /> Créés</span>
-          <span class="flex items-center gap-1"><span class="h-2 w-2 rounded-full bg-emerald-500" /> Livrés</span>
-        </div>
-      </div>
-
-      <!-- Donut Chart: Transport Distribution -->
-      <div class="rounded-2xl border bg-surface p-5 shadow-sm">
-        <div class="flex items-center justify-between mb-4">
-          <h2 class="text-sm font-semibold text-text-primary">Répartition par transport</h2>
-        </div>
-        <div class="flex items-center justify-center gap-8">
-          <!-- Simple donut via SVG -->
-          <svg viewBox="0 0 120 120" class="h-40 w-40">
-            <circle cx="60" cy="60" r="50" fill="none" stroke="rgb(var(--border))" stroke-width="16" />
-            <circle cx="60" cy="60" r="50" fill="none" stroke="rgb(var(--primary-500))" stroke-width="16"
-              :stroke-dasharray="`${donut.sea} ${314 - donut.sea}`" stroke-dashoffset="0" transform="rotate(-90 60 60)" />
-            <circle cx="60" cy="60" r="50" fill="none" stroke="#f59e0b" stroke-width="16"
-              :stroke-dasharray="`${donut.air} ${314 - donut.air}`" :stroke-dashoffset="`${-donut.sea}`" transform="rotate(-90 60 60)" />
-            <circle cx="60" cy="60" r="50" fill="none" stroke="#10b981" stroke-width="16"
-              :stroke-dasharray="`${donut.road} ${314 - donut.road}`" :stroke-dashoffset="`${-(donut.sea + donut.air)}`" transform="rotate(-90 60 60)" />
-          </svg>
-          <div class="space-y-2 text-sm">
-            <div class="flex items-center gap-2"><span class="h-3 w-3 rounded-full bg-primary-500" /> Maritime {{ donut.seaPct }}%</div>
-            <div class="flex items-center gap-2"><span class="h-3 w-3 rounded-full bg-amber-500" /> Aérien {{ donut.airPct }}%</div>
-            <div class="flex items-center gap-2"><span class="h-3 w-3 rounded-full bg-emerald-500" /> Routier {{ donut.roadPct }}%</div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Status Cards -->
-    <div class="rounded-2xl border bg-surface p-5 shadow-sm">
-      <div class="flex items-center justify-between mb-4">
-        <h2 class="text-sm font-semibold text-text-primary">Colis par statut</h2>
-        <UiButton as="NuxtLink" to="/admin/reports" variant="outline" size="sm">Voir rapports</UiButton>
-      </div>
-      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <div v-for="s in statusCards" :key="s.key" class="rounded-xl border bg-background/40 p-4">
-          <div class="flex items-center gap-2">
-            <span class="text-lg">{{ s.icon }}</span>
-            <p class="text-xs font-medium text-muted-foreground">{{ s.label }}</p>
-          </div>
-          <p class="mt-1.5 text-2xl font-bold text-text-primary">{{ s.value }}</p>
-        </div>
-      </div>
-    </div>
-
-    <!-- Bottom Row: Recent + Activity -->
-    <div class="grid gap-6 lg:grid-cols-2">
-      <!-- Recent Packages -->
-      <div class="rounded-2xl border bg-surface p-5 shadow-sm">
-        <div class="flex items-center justify-between mb-4">
-          <h2 class="text-sm font-semibold text-text-primary">Colis récents</h2>
-          <NuxtLink to="/admin/packages" class="text-xs text-primary-500 hover:underline">Voir tout →</NuxtLink>
-        </div>
-        <div v-if="recentPackages.length" class="space-y-2">
-          <div v-for="pkg in recentPackages" :key="pkg.tracking_number" class="flex items-center justify-between rounded-lg border border-border/50 px-3 py-2">
-            <div class="min-w-0">
-              <div class="font-mono text-xs font-medium text-text-primary">{{ pkg.tracking_number }}</div>
-              <div class="text-[11px] text-muted-foreground truncate">{{ pkg.recipient_name || 'Client' }}</div>
+            <div class="text-sm text-slate-400 mb-1">Total Weight</div>
+            <div class="flex items-baseline gap-1">
+              <span class="text-3xl font-bold text-white">45,200</span>
+              <span class="text-sm text-slate-500 font-medium">kg</span>
             </div>
-            <span class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium" :class="statusBadgeClass(pkg.status)">
-              {{ statusLabel(pkg.status) }}
-            </span>
+          </div>
+
+          <div class="bg-[#1e293b] border border-slate-800 rounded-xl p-5">
+            <div class="flex justify-between items-start mb-4">
+              <div class="p-2 bg-emerald-500/10 rounded-lg border border-emerald-500/20">
+                <DollarSignIcon class="w-5 h-5 text-emerald-400" />
+              </div>
+              <span class="text-xs font-bold text-emerald-400 flex items-center gap-1">
+                <TrendingUpIcon class="w-3 h-3" /> ~8.4%
+              </span>
+            </div>
+            <div class="text-sm text-slate-400 mb-1">Total Revenue</div>
+            <div class="text-3xl font-bold text-white">$1.2M</div>
+          </div>
+
+          <div class="bg-[#1e293b] border border-slate-800 rounded-xl p-5">
+            <div class="flex justify-between items-start mb-4">
+              <div class="p-2 bg-amber-500/10 rounded-lg border border-amber-500/20">
+                <TruckIcon class="w-5 h-5 text-amber-400" />
+              </div>
+              <span class="text-[10px] font-bold text-slate-500 uppercase">Current</span>
+            </div>
+            <div class="text-sm text-slate-400 mb-1">Active Shipments</div>
+            <div class="text-3xl font-bold text-white">842</div>
+          </div>
+
+          <div class="bg-[#1e293b] border border-slate-800 rounded-xl p-5">
+            <div class="flex justify-between items-start mb-4">
+              <div class="p-2 bg-purple-500/10 rounded-lg border border-purple-500/20">
+                <ArchiveIcon class="w-5 h-5 text-purple-400" />
+              </div>
+              <span class="text-[10px] font-bold text-blue-400 uppercase cursor-pointer hover:underline">Update</span>
+            </div>
+            <div class="text-sm text-slate-400 mb-1">Pending Processing</div>
+            <div class="text-3xl font-bold text-white">120</div>
           </div>
         </div>
-        <p v-else class="text-sm text-muted-foreground text-center py-6">Aucun colis récent</p>
-      </div>
 
-      <!-- Activity Timeline -->
-      <div class="rounded-2xl border bg-surface p-5 shadow-sm">
-        <div class="flex items-center justify-between mb-4">
-          <h2 class="text-sm font-semibold text-text-primary">Activité récente</h2>
-        </div>
-        <div v-if="recentActivity.length" class="relative ml-3">
-          <div class="absolute left-0 top-1 bottom-1 w-px bg-border" />
-          <div v-for="(act, idx) in recentActivity" :key="idx" class="relative pl-5 pb-4 last:pb-0">
-            <div class="absolute left-0 top-1.5 -translate-x-1/2 h-2 w-2 rounded-full" :class="idx === 0 ? 'bg-primary-500' : 'bg-border'" />
-            <div class="text-xs text-text-primary">{{ act.description }}</div>
-            <div class="text-[10px] text-muted-foreground mt-0.5">{{ act.time }}</div>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
+          <!-- Shipment Volume Trend -->
+          <div class="lg:col-span-2 bg-[#1e293b] border border-slate-800 rounded-xl p-6">
+            <div class="flex justify-between items-center mb-6">
+              <h3 class="font-bold text-white">Shipment Volume Trend</h3>
+              <select class="bg-[#0f172a] border border-slate-700 text-slate-300 text-xs rounded-lg px-3 py-1.5 focus:outline-none focus:border-blue-500">
+                <option>Last 6 Months</option>
+                <option>This Year</option>
+              </select>
+            </div>
+
+            <!-- Mock Chart Area -->
+            <div class="h-64 w-full relative flex items-end justify-between px-4 pb-6 border-b border-slate-700/50">
+               <!-- Grid lines -->
+               <div class="absolute inset-0 flex flex-col justify-between pointer-events-none pb-6">
+                 <div class="border-t border-slate-700/30 w-full h-0"></div>
+                 <div class="border-t border-slate-700/30 w-full h-0"></div>
+                 <div class="border-t border-slate-700/30 w-full h-0"></div>
+                 <div class="border-t border-slate-700/30 w-full h-0"></div>
+               </div>
+
+               <!-- Bars -->
+               <div class="w-12 bg-blue-500/20 h-[30%] rounded-t relative group cursor-pointer hover:bg-blue-500/40 transition-colors"></div>
+               <div class="w-12 bg-blue-500/30 h-[45%] rounded-t relative group cursor-pointer hover:bg-blue-500/50 transition-colors"></div>
+               <div class="w-12 bg-blue-500/40 h-[40%] rounded-t relative group cursor-pointer hover:bg-blue-500/60 transition-colors"></div>
+               <div class="w-12 bg-blue-500/60 h-[65%] rounded-t relative group cursor-pointer hover:bg-blue-500/80 transition-colors"></div>
+               <div class="w-12 bg-blue-500/80 h-[55%] rounded-t relative group cursor-pointer hover:bg-blue-500/90 transition-colors"></div>
+               <div class="w-12 bg-blue-500 h-[85%] rounded-t relative group cursor-pointer hover:bg-blue-400 transition-colors"></div>
+            </div>
+            <div class="flex justify-between px-4 pt-4 text-xs text-slate-500 font-medium">
+              <span class="w-12 text-center">Jan</span>
+              <span class="w-12 text-center">Feb</span>
+              <span class="w-12 text-center">Mar</span>
+              <span class="w-12 text-center">Apr</span>
+              <span class="w-12 text-center">May</span>
+              <span class="w-12 text-center">Jun</span>
+            </div>
+          </div>
+
+          <!-- Regional Distribution -->
+          <div class="bg-[#1e293b] border border-slate-800 rounded-xl p-6">
+            <h3 class="font-bold text-white mb-6">Regional Distribution</h3>
+
+            <div class="space-y-6">
+              <div>
+                <div class="flex justify-between text-sm mb-2">
+                  <span class="text-slate-300">North America</span>
+                  <span class="font-bold text-white">42%</span>
+                </div>
+                <div class="h-2 w-full bg-slate-700 rounded-full overflow-hidden">
+                  <div class="h-full bg-blue-500 w-[42%] rounded-full"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-sm mb-2">
+                  <span class="text-slate-300">European Union</span>
+                  <span class="font-bold text-white">35%</span>
+                </div>
+                <div class="h-2 w-full bg-slate-700 rounded-full overflow-hidden">
+                  <div class="h-full bg-indigo-500 w-[35%] rounded-full"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-sm mb-2">
+                  <span class="text-slate-300">Asia Pacific</span>
+                  <span class="font-bold text-white">18%</span>
+                </div>
+                <div class="h-2 w-full bg-slate-700 rounded-full overflow-hidden">
+                  <div class="h-full bg-emerald-500 w-[18%] rounded-full"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex justify-between text-sm mb-2">
+                  <span class="text-slate-300">Others</span>
+                  <span class="font-bold text-white">5%</span>
+                </div>
+                <div class="h-2 w-full bg-slate-700 rounded-full overflow-hidden">
+                  <div class="h-full bg-slate-500 w-[5%] rounded-full"></div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
-        <p v-else class="text-sm text-muted-foreground text-center py-6">Aucune activité récente</p>
-      </div>
-    </div>
 
-    <!-- Alerts -->
-    <div v-if="alerts.length" class="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-5">
-      <h2 class="text-sm font-semibold text-text-primary mb-3 flex items-center gap-2">
-        <span class="text-lg">⚠️</span> Alertes
-      </h2>
-      <div class="space-y-2">
-        <div v-for="(alert, idx) in alerts" :key="idx" class="flex items-center gap-3 text-sm text-text-secondary">
-          <span class="text-amber-500">•</span>
-          {{ alert }}
+        <!-- Recent Shipments -->
+        <div class="bg-[#1e293b] border border-slate-800 rounded-xl overflow-hidden">
+          <div class="px-6 py-4 border-b border-slate-700/50 flex justify-between items-center">
+            <h3 class="font-bold text-white">Recent Shipments</h3>
+            <button class="text-sm text-blue-400 hover:text-blue-300 font-medium">View All Shipments</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left">
+              <thead>
+                <tr class="text-[10px] font-bold text-slate-500 uppercase tracking-wider border-b border-slate-700/50">
+                  <th class="px-6 py-4">Tracking ID</th>
+                  <th class="px-6 py-4">Destination</th>
+                  <th class="px-6 py-4">Status</th>
+                  <th class="px-6 py-4 text-right">Weight</th>
+                  <th class="px-6 py-4 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-700/50">
+                <tr v-for="shipment in shipments" :key="shipment.id" class="group hover:bg-slate-800/30 transition-colors">
+                  <td class="px-6 py-4">
+                    <div class="flex items-center gap-3">
+                      <div class="p-1.5 bg-slate-800 rounded text-slate-400">
+                        <QrCodeIcon class="w-4 h-4" />
+                      </div>
+                      <span class="text-sm font-medium text-slate-200">{{ shipment.id }}</span>
+                    </div>
+                  </td>
+                  <td class="px-6 py-4">
+                    <div class="text-sm font-medium text-white">{{ shipment.city }}, {{ shipment.country }}</div>
+                    <div class="text-xs text-slate-500">{{ shipment.airport }}</div>
+                  </td>
+                  <td class="px-6 py-4">
+                    <span class="px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wider border" :class="statusClass(shipment.status)">
+                      {{ shipment.status }}
+                    </span>
+                  </td>
+                  <td class="px-6 py-4 text-right text-sm font-medium text-white">
+                    {{ shipment.weight }}
+                  </td>
+                  <td class="px-6 py-4 text-right">
+                    <button class="text-slate-500 hover:text-white">
+                      <MoreHorizontalIcon class="w-4 h-4" />
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div>
-    </div>
-
-    <!-- Quick Actions -->
-    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <NuxtLink to="/admin/packages/new" class="rounded-xl border border-border bg-surface p-4 text-center hover:border-primary-500/50 hover:shadow-sm transition-all">
-        <span class="text-2xl">📦</span>
-        <div class="text-sm font-medium text-text-primary mt-1">Nouveau colis</div>
-      </NuxtLink>
-      <NuxtLink to="/admin/lots/maritime" class="rounded-xl border border-border bg-surface p-4 text-center hover:border-primary-500/50 hover:shadow-sm transition-all">
-        <span class="text-2xl">📋</span>
-        <div class="text-sm font-medium text-text-primary mt-1">Nouveau lot</div>
-      </NuxtLink>
-      <NuxtLink to="/admin/reports" class="rounded-xl border border-border bg-surface p-4 text-center hover:border-primary-500/50 hover:shadow-sm transition-all">
-        <span class="text-2xl">📊</span>
-        <div class="text-sm font-medium text-text-primary mt-1">Générer rapport</div>
-      </NuxtLink>
-      <NuxtLink to="/admin/exports" class="rounded-xl border border-border bg-surface p-4 text-center hover:border-primary-500/50 hover:shadow-sm transition-all">
-        <span class="text-2xl">📤</span>
-        <div class="text-sm font-medium text-text-primary mt-1">Exporter données</div>
-      </NuxtLink>
-    </div>
-
-    <div v-if="error" class="rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-sm">
-      {{ error }}
-    </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import {
+  TruckIcon, SearchIcon, BellIcon, SunIcon, LayoutDashboardIcon, PackageIcon,
+  UsersIcon, BarChart3Icon, SettingsIcon, ScaleIcon, TrendingUpIcon, DollarSignIcon,
+  ArchiveIcon, QrCodeIcon, MoreHorizontalIcon
+} from 'lucide-vue-next'
+
 definePageMeta({ layout: 'admin' })
 
-const { apiBase, authHeaders, requireAuth } = useAdminAuth()
+const shipments = [
+  { id: 'TRK-8422-901', city: 'London', country: 'UK', airport: 'LHR Air Cargo', status: 'In Transit', weight: '245.0 kg' },
+  { id: 'TRK-2103-445', city: 'Singapore', country: '', airport: 'Changi Terminal 4', status: 'Arrived', weight: '1,200.5 kg' },
+  { id: 'TRK-9921-002', city: 'New York', country: 'USA', airport: 'JFK International', status: 'Pending', weight: '85.2 kg' },
+  { id: 'TRK-3310-558', city: 'Tokyo', country: 'Japan', airport: 'Narita Cargo Hub', status: 'In Transit', weight: '450.0 kg' },
+]
 
-type Summary = {
-  packages_by_status: Record<string, number>
-  totals: { total_weight_kg: number; total_amount_due: number; total_amount_paid: number }
-  recent_packages?: any[]
-  recent_activity?: { description: string; time: string }[]
-  monthly_stats?: { month: string; created: number; delivered: number }[]
-  transport_distribution?: { sea: number; air: number; road: number }
-}
-
-const summary = ref<Summary | null>(null)
-const error = ref<string | null>(null)
-
-const todayFormatted = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
-
-const totalPackages = computed(() => {
-  const m = summary.value?.packages_by_status ?? {}
-  return Object.values(m).reduce((a, b) => a + b, 0)
-})
-
-const kpis = computed(() => [
-  { label: 'Colis actifs', value: totalPackages.value, icon: '📦', trend: '+12%' },
-  { label: 'En transit', value: summary.value?.packages_by_status?.IN_TRANSIT ?? 0, icon: '🚚', trend: '+5%' },
-  { label: 'Livrés ce mois', value: summary.value?.packages_by_status?.DELIVERED ?? 0, icon: '✅', trend: '+8%' },
-  { label: 'Revenus du mois', value: `$${(summary.value?.totals.total_amount_paid ?? 0).toLocaleString()}`, icon: '💰', trend: '+15%' },
-])
-
-const statusCards = computed(() => {
-  const m = summary.value?.packages_by_status ?? {}
-  return [
-    { key: 'CREATED', label: 'Créés', value: m.CREATED ?? 0, icon: '📝' },
-    { key: 'IN_TRANSIT', label: 'En transit', value: m.IN_TRANSIT ?? 0, icon: '🚢' },
-    { key: 'ARRIVED', label: 'Arrivés', value: m.ARRIVED ?? 0, icon: '📍' },
-    { key: 'DELIVERED', label: 'Livrés', value: m.DELIVERED ?? 0, icon: '✅' },
-    { key: 'CANCELLED', label: 'Annulés', value: m.CANCELLED ?? 0, icon: '❌' },
-  ]
-})
-
-const recentPackages = computed(() => summary.value?.recent_packages ?? [])
-const recentActivity = computed(() => summary.value?.recent_activity ?? [])
-
-const alerts = computed(() => {
-  const a: string[] = []
-  const m = summary.value?.packages_by_status ?? {}
-  if ((m.CREATED ?? 0) > 5) a.push(`${m.CREATED} colis en attente de prise en charge`)
-  if ((summary.value?.totals.total_amount_due ?? 0) > 0) a.push(`$${summary.value?.totals.total_amount_due.toLocaleString()} de factures impayées`)
-  return a
-})
-
-const chartBars = computed(() => {
-  const stats = summary.value?.monthly_stats
-  if (stats?.length) {
-    const maxVal = Math.max(...stats.map((s) => Math.max(s.created, s.delivered)), 1)
-    return stats.map((s) => ({
-      label: s.month,
-      created: Math.round((s.created / maxVal) * 140),
-      delivered: Math.round((s.delivered / maxVal) * 140),
-    }))
-  }
-  const months = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Jun']
-  return months.map((label, i) => ({
-    label,
-    created: 40 + Math.round(Math.random() * 100),
-    delivered: 30 + Math.round(Math.random() * 80),
-  }))
-})
-
-const donut = computed(() => {
-  const dist = summary.value?.transport_distribution ?? { sea: 55, air: 30, road: 15 }
-  const total = dist.sea + dist.air + dist.road || 1
-  const circumference = 314
-  return {
-    sea: Math.round((dist.sea / total) * circumference),
-    air: Math.round((dist.air / total) * circumference),
-    road: Math.round((dist.road / total) * circumference),
-    seaPct: Math.round((dist.sea / total) * 100),
-    airPct: Math.round((dist.air / total) * 100),
-    roadPct: Math.round((dist.road / total) * 100),
-  }
-})
-
-function statusLabel(status: string) {
-  const map: Record<string, string> = { CREATED: 'Créé', IN_TRANSIT: 'En transit', ARRIVED: 'Arrivé', DELIVERED: 'Livré', CANCELLED: 'Annulé' }
-  return map[status] || status
-}
-
-function statusBadgeClass(status: string) {
-  const map: Record<string, string> = {
-    CREATED: 'bg-slate-100 text-slate-600 dark:bg-slate-500/10 dark:text-slate-400',
-    IN_TRANSIT: 'bg-blue-100 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400',
-    ARRIVED: 'bg-amber-100 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400',
-    DELIVERED: 'bg-emerald-100 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400',
-    CANCELLED: 'bg-red-100 text-red-600 dark:bg-red-500/10 dark:text-red-400',
-  }
-  return map[status] || ''
-}
-
-async function reload() {
-  if (!(await requireAuth())) return
-  error.value = null
-  try {
-    summary.value = await $fetch<Summary>(`${apiBase}/api/admin/dashboard/summary`, {
-      headers: authHeaders(),
-    })
-  } catch (e: any) {
-    error.value = e?.data?.message ?? 'Erreur'
+const statusClass = (status: string) => {
+  switch(status) {
+    case 'In Transit': return 'bg-blue-500/10 text-blue-400 border-blue-500/20'
+    case 'Arrived': return 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+    case 'Pending': return 'bg-slate-700 text-slate-400 border-slate-600'
+    default: return 'bg-slate-700 text-slate-300'
   }
 }
-
-onMounted(() => reload())
 </script>
-

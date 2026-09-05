@@ -18,7 +18,28 @@ export default class Shipment extends BaseModel {
   declare status: 'CREATED' | 'IN_TRANSIT' | 'ARRIVED' | 'DELIVERED' | 'CANCELLED'
 
   @column()
+  declare transportType: 'AIR' | 'SEA' | 'ROAD'
+
+  @column()
+  declare origin: string | null
+
+  @column()
+  declare destination: string | null
+
+  @column()
+  declare carrier: string | null
+
+  @column()
   declare notes: string | null
+
+  @column.dateTime()
+  declare departedAt: DateTime | null
+
+  @column.dateTime()
+  declare arrivedAt: DateTime | null
+
+  @column.dateTime()
+  declare estimatedArrival: DateTime | null
 
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime

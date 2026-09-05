@@ -1,282 +1,346 @@
-/// Écran de suivi détaillé d'un colis.
-///
-/// Affiche :
-/// - Le statut actuel du colis avec icône et couleur
-/// - Un indicateur si les données proviennent du cache (mode hors-ligne)
-/// - Les informations du transitaire avec lien vers son profil
-/// - Un bouton pour activer/désactiver les notifications push
-/// - La timeline chronologique des événements de suivi
-///
-/// Cet écran reçoit le [trackingNumber] via les paramètres de route
-/// GoRouter et utilise [packageTrackingProvider] pour charger les données.
-library;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:hive/hive.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:intl/intl.dart';
-
-import '../models/tracking_event_model.dart';
-import '../services/tracking_service.dart';
 import '../utils/constants.dart';
-import '../utils/status_helpers.dart';
-import '../viewmodels/tracking_viewmodel.dart';
 
-/// Écran de suivi détaillé d'un colis identifié par [trackingNumber].
-class TrackScreen extends ConsumerStatefulWidget {
-  /// Numéro de suivi du colis à afficher.
+class TrackScreen extends ConsumerWidget {
   final String trackingNumber;
 
-  /// Crée une instance de [TrackScreen].
   const TrackScreen({super.key, required this.trackingNumber});
 
   @override
-  ConsumerState<TrackScreen> createState() => _TrackScreenState();
-}
-
-class _TrackScreenState extends ConsumerState<TrackScreen> {
-  /// Indique si un abonnement/désabonnement push est en cours.
-  bool _subscribing = false;
-
-  /// Token de désabonnement push, `null` si non abonné.
-  String? _unsubscribeToken;
-
-  @override
-  void initState() {
-    super.initState();
-    _unsubscribeToken = Hive.box(HiveBoxes.pushSubs)
-        .get(widget.trackingNumber)
-        ?.toString();
-  }
-
-  /// Active ou désactive les notifications push pour ce colis.
-  Future<void> _toggleNotifications() async {
-    if (_subscribing) return;
-    setState(() => _subscribing = true);
-
-    try {
-      final service = ref.read(trackingServiceProvider);
-      final existing = _unsubscribeToken;
-
-      if (existing != null && existing.isNotEmpty) {
-        // Désabonnement
-        await service.unsubscribePush(widget.trackingNumber, existing);
-        setState(() => _unsubscribeToken = null);
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Notifications désactivées')),
-          );
-        }
-        return;
-      }
-
-      // Abonnement
-      final messaging = FirebaseMessaging.instance;
-      await messaging.requestPermission();
-      final pushToken = await messaging.getToken();
-      if (pushToken == null || pushToken.isEmpty) {
-        throw Exception('Token FCM indisponible');
-      }
-
-      final token = await service.subscribePush(
-        widget.trackingNumber,
-        pushToken,
-      );
-      setState(() => _unsubscribeToken = token);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Notifications activées')),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Erreur: $e')),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _subscribing = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final trackingAsync = ref.watch(
-      packageTrackingProvider(widget.trackingNumber),
-    );
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Hardcoded data for design matching as requested
 
     return Scaffold(
-      appBar: AppBar(title: Text('Suivi: ${widget.trackingNumber}')),
-      body: trackingAsync.when(
-        data: (data) {
-          final pkg = data.package;
-          final events = data.events;
-
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              // Carte statut principal
-              _buildStatusCard(
-                context, pkg.status, pkg.description,
-                pkg.weightKg, data.fromCache,
-              ),
-              const SizedBox(height: 16),
-
-              // Carte transitaire
-              if (pkg.tenant != null)
-                Card(
-                  child: ListTile(
-                    leading: CircleAvatar(
-                      backgroundImage: pkg.tenant!.logoUrl != null
-                          ? NetworkImage(pkg.tenant!.logoUrl!)
-                          : null,
-                      child: pkg.tenant!.logoUrl == null
-                          ? Text(pkg.tenant!.name[0])
-                          : null,
-                    ),
-                    title: Text(pkg.tenant!.name),
-                    subtitle: const Text('Voir le profil du transitaire'),
-                    trailing: const Icon(Icons.arrow_forward_ios),
-                    onTap: () =>
-                        context.push('/tenant/${pkg.tenant!.slug}'),
-                  ),
-                ),
-
-              const SizedBox(height: 24),
-              Text(
-                'Historique',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 8),
-
-              // Timeline
-              if (events.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(16.0),
-                  child: Text('Aucun événement pour le moment.'),
-                )
-              else
-                ...events.map((e) => _buildEventTile(context, e)),
-            ],
-          );
-        },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.error_outline, size: 48, color: Colors.red),
-              const SizedBox(height: 16),
-              Text('Erreur: $err'),
-              const SizedBox(height: 16),
-              ElevatedButton(
-                onPressed: () => ref.refresh(
-                  packageTrackingProvider(widget.trackingNumber),
-                ),
-                child: const Text('Réessayer'),
-              ),
-            ],
-          ),
+      backgroundColor: const Color(0xFF0B1121),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios, size: 20, color: AppColors.primary),
+          onPressed: () => context.pop(),
         ),
-      ),
-    );
-  }
-
-  /// Construit la carte de statut principal du colis.
-  Widget _buildStatusCard(
-    BuildContext context,
-    String status,
-    String? description,
-    double? weightKg,
-    bool fromCache,
-  ) {
-    return Card(
-      elevation: 4,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
+        title: Column(
           children: [
-            if (fromCache)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Chip(
-                  label: const Text('Données hors ligne'),
-                  backgroundColor: Colors.orange.shade100,
+            const Text(
+              'TRACKING DETAILS',
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 10, letterSpacing: 1.2),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              trackingNumber,
+              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
+            ),
+          ],
+        ),
+        centerTitle: true,
+        actions: const [
+          Icon(Icons.more_horiz, color: AppColors.primary),
+          SizedBox(width: 16),
+        ],
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Status Card
+            Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: const Color(0xFF161E32),
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: const Text(
+                          'IN TRANSIT',
+                          style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                      const Icon(Icons.flight_takeoff, color: AppColors.primary, size: 24),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  const Text(
+                    'Estimated Arrival',
+                    style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Oct 24',
+                    style: TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 24),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(4),
+                    child: const LinearProgressIndicator(
+                      value: 0.7,
+                      backgroundColor: Color(0xFF1F2937),
+                      valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+                      minHeight: 6,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Your package is currently between Singapore and London.',
+                    style: TextStyle(color: AppColors.textSecondary, fontSize: 12, height: 1.4),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 24),
+
+            // Map Preview
+            Container(
+              height: 160,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: const Color(0xFF1F2937),
+                borderRadius: BorderRadius.circular(24),
+                image: const DecorationImage(
+                  image: NetworkImage('https://upload.wikimedia.org/wikipedia/commons/thumb/e/ec/World_map_blank_without_borders.svg/2000px-World_map_blank_without_borders.svg.png'),
+                  fit: BoxFit.cover,
+                  opacity: 0.2,
                 ),
               ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const SizedBox(width: 40),
-                Icon(
-                  statusIcon(status),
-                  size: 48,
-                  color: statusColor(status),
-                ),
-                IconButton(
-                  onPressed: _subscribing ? null : _toggleNotifications,
-                  icon: Icon(
-                    (_unsubscribeToken != null &&
-                            _unsubscribeToken!.isNotEmpty)
-                        ? Icons.notifications_active
-                        : Icons.notifications_none,
+              child: Stack(
+                children: [
+                  Positioned(
+                    bottom: 16,
+                    left: 16,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.6),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: Colors.white10),
+                      ),
+                      child: const Row(
+                        children: [
+                          Icon(Icons.circle, color: AppColors.primary, size: 8),
+                          SizedBox(width: 8),
+                          Text(
+                            'Currently over: South China Sea',
+                            style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-            const SizedBox(height: 16),
-            Text(
-              statusLabel(status),
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    color: statusColor(status),
-                    fontWeight: FontWeight.bold,
+
+            const SizedBox(height: 32),
+
+            // Tracking History
+            const Text(
+              'TRACKING HISTORY',
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 1.2,
+              ),
+            ),
+            const SizedBox(height: 24),
+
+            _buildTimelineItem(
+              title: 'In Transit',
+              date: 'Oct 21, 2023 • 14:30 PM',
+              description: 'Departed from Port of Origin, Singapore Hub.',
+              isActive: true,
+              isFirst: true,
+            ),
+            _buildTimelineItem(
+              title: 'Port of Origin',
+              date: 'Oct 20, 2023 • 09:15 AM',
+              description: 'Processed through sorting facility in Singapore.',
+              isActive: true,
+            ),
+            _buildTimelineItem(
+              title: 'Received',
+              date: 'Oct 19, 2023 • 16:45 PM',
+              description: 'Package received by TransitTrack carrier.',
+              isActive: true,
+            ),
+            _buildTimelineItem(
+              title: 'Created',
+              date: 'Oct 18, 2023 • 11:00 AM',
+              description: 'Label created and shipment information sent.',
+              isActive: false, // In design it's greyed out dot
+              isLast: true,
+            ),
+
+            const SizedBox(height: 32),
+
+            // Package Details
+            Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: const Color(0xFF161E32),
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Package Details',
+                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16),
                   ),
+                  const SizedBox(height: 24),
+                  Row(
+                    children: [
+                      Expanded(child: _buildDetailItem('WEIGHT', '5.2 kg')),
+                      Expanded(child: _buildDetailItem('SHIPPING MODE', '✈ Air Freight', isHighlight: true)),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  Row(
+                    children: [
+                      Expanded(child: _buildDetailItem('DIMENSIONS', '40 × 30 × 25 cm')),
+                      Expanded(child: _buildDetailItem('SERVICE LEVEL', 'Express')),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  OutlinedButton.icon(
+                    onPressed: () {},
+                    icon: const Icon(Icons.receipt, size: 16),
+                    label: const Text('View Invoice'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.primary,
+                      side: BorderSide(color: AppColors.primary.withValues(alpha: 0.3)),
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      minimumSize: const Size(double.infinity, 48),
+                    ),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 8),
-            Text(description ?? 'Pas de description'),
-            if (weightKg != null) ...[
-              const SizedBox(height: 8),
-              Chip(label: Text('$weightKg kg')),
-            ],
+
+            const SizedBox(height: 32),
+
+            ElevatedButton.icon(
+              onPressed: () {},
+              icon: const Icon(Icons.share, size: 20),
+              label: const Text('Share Tracking', style: TextStyle(fontWeight: FontWeight.bold)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                minimumSize: const Size(double.infinity, 56),
+                elevation: 0,
+              ),
+            ),
+            const SizedBox(height: 20),
           ],
         ),
       ),
     );
   }
 
-  /// Construit une tuile d'événement dans la timeline.
-  Widget _buildEventTile(BuildContext context, TrackingEventModel event) {
-    return ListTile(
-      leading: const Icon(Icons.circle, size: 12, color: Colors.blue),
-      title: Text(event.title ?? event.status),
-      subtitle: Column(
+  Widget _buildTimelineItem({
+    required String title,
+    required String date,
+    required String description,
+    bool isActive = false,
+    bool isFirst = false,
+    bool isLast = false,
+  }) {
+    return IntrinsicHeight(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (event.description != null) Text(event.description!),
-          if (event.location != null)
-            Row(
-              children: [
-                const Icon(
-                  Icons.location_on,
-                  size: 14,
-                  color: Colors.grey,
+          Column(
+            children: [
+              Container(
+                width: 12,
+                height: 12,
+                decoration: BoxDecoration(
+                  color: isActive ? AppColors.primary : const Color(0xFF374151),
+                  shape: BoxShape.circle,
+                  border: isActive ? Border.all(color: AppColors.primary.withValues(alpha: 0.3), width: 4) : null,
                 ),
-                const SizedBox(width: 4),
-                Text(event.location!),
-              ],
+                child: isActive ? Center(child: Container(width: 4, height: 4, decoration: const BoxDecoration(color: Colors.black, shape: BoxShape.circle))) : null,
+              ),
+              if (!isLast)
+                Expanded(
+                  child: Container(
+                    width: 2,
+                    color: isActive ? AppColors.primary : const Color(0xFF374151),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(width: 20),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 32),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      color: isActive ? Colors.white : Colors.grey,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    date,
+                    style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    description,
+                    style: const TextStyle(color: AppColors.textSecondary, fontSize: 14, height: 1.4),
+                  ),
+                ],
+              ),
             ),
+          ),
         ],
       ),
-      trailing: Text(
-        DateFormat('dd MMM HH:mm').format(event.occurredAt),
-        style: Theme.of(context).textTheme.bodySmall,
-      ),
-      isThreeLine: true,
+    );
+  }
+
+  Widget _buildDetailItem(String label, String value, {bool isHighlight = false}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(color: AppColors.textSecondary, fontSize: 10, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          value,
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+            fontFamily: isHighlight ? null : 'Inter',
+          ),
+        ),
+      ],
     );
   }
 }

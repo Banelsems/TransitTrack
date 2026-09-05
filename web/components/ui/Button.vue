@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed, useAttrs } from 'vue'
 import { cva } from 'class-variance-authority'
 import { cn } from '@/utils/cn'
 
@@ -43,13 +44,20 @@ defineOptions({ inheritAttrs: false })
 const props = withDefaults(defineProps<Props>(), {
   as: 'button',
 })
+
+const attrs = useAttrs()
+const attrsClass = computed(() => (attrs.class as string | undefined) ?? undefined)
+const passthroughAttrs = computed(() => {
+  const { class: _class, ...rest } = attrs as Record<string, unknown>
+  return rest
+})
 </script>
 
 <template>
   <component
-    :is="as === 'NuxtLink' ? resolveComponent('NuxtLink') : as"
-    v-bind="$attrs"
-    :class="cn(buttonVariants({ variant, size }), props.class)"
+    :is="props.as === 'NuxtLink' ? resolveComponent('NuxtLink') : props.as"
+    v-bind="passthroughAttrs"
+    :class="cn(buttonVariants({ variant: props.variant, size: props.size }), attrsClass, props.class)"
   >
     <slot />
   </component>

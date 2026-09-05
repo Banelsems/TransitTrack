@@ -31,6 +31,15 @@ export default class User extends compose(BaseModel, AuthFinder) {
   @column()
   declare isActive: boolean
 
+  @column.dateTime()
+  declare lastLoginAt: DateTime | null
+
+  @column.dateTime()
+  declare invitedAt: DateTime | null
+
+  @column()
+  declare invitedBy: number | null
+
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
 

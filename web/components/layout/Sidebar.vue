@@ -5,6 +5,7 @@ import {
   Bell, Settings, ChevronsLeft, ChevronsRight, ChevronDown,
   Plus, Upload, Archive, Layers, Route, Car, UserPlus, PieChart,
   FileText, DollarSign, CreditCard, TrendingDown, HelpCircle,
+  Shield, CheckCircle, LifeBuoy, MessageSquare, LayoutDashboard
 } from 'lucide-vue-next'
 
 const isCollapsed = ref(false)
@@ -49,12 +50,12 @@ const sections = ref<NavSection[]>([
     ],
   },
   {
-    label: 'Clients',
+    label: 'Équipe',
     icon: Users,
     open: false,
     children: [
-      { name: 'Liste clients', icon: Users, path: '/admin/clients' },
-      { name: 'Nouveau client', icon: UserPlus, path: '/admin/clients/new' },
+      { name: 'Gestion Staff', icon: Users, path: '/admin/staff' },
+      { name: 'Permissions', icon: Shield, path: '/admin/staff' }, // Re-using staff page for now
     ],
   },
   {
@@ -63,8 +64,17 @@ const sections = ref<NavSection[]>([
     open: false,
     children: [
       { name: 'Factures', icon: Receipt, path: '/admin/billing' },
-      { name: 'Paiements', icon: CreditCard, path: '/admin/payments' },
+      { name: 'Paiements Colis', icon: CreditCard, path: '/admin/payments' },
+      { name: 'Validations', icon: CheckCircle, path: '/admin/platform-payments' },
       { name: 'Dépenses', icon: TrendingDown, path: '/admin/expenses' },
+    ],
+  },
+  {
+    label: 'Support',
+    icon: LifeBuoy,
+    open: false,
+    children: [
+      { name: 'Tickets', icon: MessageSquare, path: '/admin/support' },
     ],
   },
   {
@@ -74,6 +84,14 @@ const sections = ref<NavSection[]>([
     children: [
       { name: 'Statistiques', icon: PieChart, path: '/admin/reports' },
       { name: 'Exports', icon: FileText, path: '/admin/exports' },
+    ],
+  },
+  {
+    label: 'Super Admin',
+    icon: Shield,
+    open: false,
+    children: [
+      { name: 'Overview', icon: LayoutDashboard, path: '/platform/dashboard' },
     ],
   },
 ])

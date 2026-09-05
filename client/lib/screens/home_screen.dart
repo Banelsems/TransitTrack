@@ -1,30 +1,9 @@
-/// Écran d'accueil de l'application TransitTrack.
-///
-/// Affiche :
-/// - Un champ de recherche pour saisir un numéro de suivi
-/// - Des actions rapides (Scanner QR, Historique, Support)
-/// - La liste des recherches récentes avec le statut en cache
-///
-/// Cet écran est la destination par défaut après l'onboarding.
-/// Il utilise le [TrackingService] pour accéder à l'historique
-/// des recherches récentes et aux données en cache.
-library;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../utils/constants.dart';
 
-import '../services/tracking_service.dart';
-import '../utils/status_helpers.dart';
-import '../widgets/quick_action_card.dart';
-import '../widgets/recent_shipment_card.dart';
-
-/// Écran d'accueil principal.
-///
-/// Hérite de [ConsumerStatefulWidget] pour accéder aux providers
-/// Riverpod et gérer le cycle de vie du [TextEditingController].
 class HomeScreen extends ConsumerStatefulWidget {
-  /// Crée une instance de [HomeScreen].
   const HomeScreen({super.key});
 
   @override
@@ -32,200 +11,272 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  /// Contrôleur du champ de recherche.
-  final _controller = TextEditingController();
+  final TextEditingController _searchController = TextEditingController();
 
-  /// Liste des numéros de suivi recherchés récemment.
-  List<String> _recent = [];
-
-  @override
-  void initState() {
-    super.initState();
-    final service = ref.read(trackingServiceProvider);
-    _recent = service.getRecentSearches();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  /// Lance la recherche de suivi pour le numéro saisi.
-  void _search() {
-    final trackingNumber = _controller.text.trim();
-    if (trackingNumber.isNotEmpty) {
-      context.push('/track/$trackingNumber');
+  void _handleSearch() {
+    if (_searchController.text.isNotEmpty) {
+      context.push('/track/${_searchController.text}');
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final service = ref.watch(trackingServiceProvider);
-
     return Scaffold(
-      backgroundColor: Colors.grey[50],
-      body: CustomScrollView(
-        slivers: [
-          SliverAppBar.medium(
-            title: const Text('TransitTrack'),
-            centerTitle: false,
-            actions: [
-              IconButton(
-                icon: const Icon(Icons.notifications_outlined),
-                onPressed: () {},
+      backgroundColor: const Color(0xFF0B1121), // Deep dark blue
+      body: Stack(
+        children: [
+          // Background Image with Overlay
+          Positioned.fill(
+            child: Opacity(
+              opacity: 0.3,
+              child: Image.network(
+                'https://images.unsplash.com/photo-1494412574643-35d324698422?q=80&w=2874&auto=format&fit=crop', // Container ship port
+                fit: BoxFit.cover,
+                errorBuilder: (c, e, s) => Container(color: const Color(0xFF0B1121)),
               ),
-              const SizedBox(width: 8),
-            ],
+            ),
           ),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
+          // Gradient Overlay
+          Positioned.fill(
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    const Color(0xFF0B1121).withValues(alpha: 0.7),
+                    const Color(0xFF0B1121).withValues(alpha: 0.9),
+                    const Color(0xFF0B1121),
+                  ],
+                  stops: const [0.0, 0.6, 1.0],
+                ),
+              ),
+            ),
+          ),
+
+          SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Carte de recherche
-                  _buildSearchCard(),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 20),
+                  // Logo
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary,
+                          borderRadius: BorderRadius.circular(12),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.primary.withValues(alpha: 0.4),
+                              blurRadius: 20,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: const Icon(Icons.local_shipping, color: Colors.white, size: 24),
+                      ),
+                      const SizedBox(width: 12),
+                      const Text(
+                        'TransitTrack',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                    ],
+                  ),
 
-                  // Actions rapides
-                  const Text(
-                    'Accès Rapide',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
+                  const SizedBox(height: 80),
+
+                  // Main Title
+                  RichText(
+                    textAlign: TextAlign.center,
+                    text: const TextSpan(
+                      style: TextStyle(
+                        fontSize: 42,
+                        fontWeight: FontWeight.bold,
+                        height: 1.1,
+                        fontFamily: 'Inter',
+                      ),
+                      children: [
+                        TextSpan(text: 'Track Your\nShipments '),
+                        TextSpan(
+                          text: 'Globally',
+                          style: TextStyle(color: AppColors.primary),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  _buildQuickActions(),
+
                   const SizedBox(height: 24),
 
-                  // Activités récentes
+                  // Subtitle
                   const Text(
-                    'Activités Récentes',
+                    'Real-time freight visibility for\nforwarders and shippers.',
+                    textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
+                      color: AppColors.textSecondary,
+                      fontSize: 18,
+                      height: 1.5,
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  _buildRecentList(service),
+
+                  const SizedBox(height: 48),
+
+                  // Search Card
+                  Container(
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF161E32).withValues(alpha: 0.8),
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.2),
+                          blurRadius: 30,
+                          offset: const Offset(0, 10),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'ENTER TRACKING NUMBER',
+                          style: TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 1.0,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Container(
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF0B1121),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: TextField(
+                                  controller: _searchController,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 16,
+                                    fontFamily: 'monospace',
+                                  ),
+                                  decoration: InputDecoration(
+                                    hintText: 'e.g., TRK-123456789',
+                                    hintStyle: TextStyle(color: Colors.grey[600]),
+                                    border: InputBorder.none,
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                                  ),
+                                  onSubmitted: (_) => _handleSearch(),
+                                ),
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.all(4.0),
+                                child: GestureDetector(
+                                  onTap: _handleSearch,
+                                  child: Container(
+                                    padding: const EdgeInsets.all(10),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.primary,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: const Icon(Icons.search, color: Colors.white, size: 20),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 48),
+
+                  // Action Buttons
+                  OutlinedButton.icon(
+                    onPressed: () {},
+                    icon: const Icon(Icons.support_agent),
+                    label: const Text('Find Your Shipping Agent'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      side: BorderSide(color: Colors.white.withValues(alpha: 0.2)),
+                      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 32),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      minimumSize: const Size(double.infinity, 56),
+                    ),
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  const Text(
+                    'PARTNER PORTAL',
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 1.5,
+                    ),
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  ElevatedButton.icon(
+                    onPressed: () {
+                      context.push('/admin');
+                    },
+                    icon: const Text('Login to Dashboard', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                    label: const Icon(Icons.arrow_forward, size: 20),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      minimumSize: const Size(double.infinity, 56),
+                      elevation: 0,
+                    ),
+                  ),
+
+                  const SizedBox(height: 32),
+
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Text(
+                        'Interested in TransitTrack? ',
+                        style: TextStyle(color: AppColors.textSecondary),
+                      ),
+                      GestureDetector(
+                        onTap: () {},
+                        child: const Text(
+                          'Join now',
+                          style: TextStyle(
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
                 ],
               ),
             ),
           ),
         ],
       ),
-    );
-  }
-
-  /// Construit la carte de recherche avec le champ de saisie.
-  Widget _buildSearchCard() {
-    return Card(
-      elevation: 2,
-      shadowColor: Colors.black.withAlpha(26),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Suivre un colis',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _controller,
-              decoration: InputDecoration(
-                hintText: 'Numéro de suivi (ex: TRK...)',
-                filled: true,
-                fillColor: Colors.grey[100],
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
-                ),
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: IconButton(
-                  icon: const Icon(Icons.arrow_forward),
-                  onPressed: _search,
-                ),
-              ),
-              textInputAction: TextInputAction.search,
-              onSubmitted: (_) => _search(),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// Construit la rangée d'actions rapides.
-  Widget _buildQuickActions() {
-    return Row(
-      children: [
-        Expanded(
-          child: QuickActionCard(
-            icon: Icons.qr_code_scanner,
-            label: 'Scanner',
-            color: Colors.blue,
-            onTap: () => context.push('/scan'),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: QuickActionCard(
-            icon: Icons.history,
-            label: 'Historique',
-            color: Colors.orange,
-            onTap: () {},
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: QuickActionCard(
-            icon: Icons.support_agent,
-            label: 'Support',
-            color: Colors.green,
-            onTap: () {},
-          ),
-        ),
-      ],
-    );
-  }
-
-  /// Construit la liste des recherches récentes.
-  Widget _buildRecentList(TrackingService service) {
-    if (_recent.isEmpty) {
-      return Text(
-        'Aucune activité récente. '
-        'Recherchez un numéro de suivi pour commencer.',
-        style: TextStyle(color: Colors.grey[600], fontSize: 13),
-      );
-    }
-
-    return Column(
-      children: _recent.map((trackingNumber) {
-        final cached = service.getCachedData(trackingNumber);
-        final status = cached != null
-            ? (cached['package'] as Map)['status']?.toString() ?? '—'
-            : '—';
-
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: RecentShipmentCard(
-            trackingNumber: trackingNumber,
-            status: status,
-            statusColor: statusColor(status),
-            onTap: () => context.push('/track/$trackingNumber'),
-          ),
-        );
-      }).toList(),
     );
   }
 }

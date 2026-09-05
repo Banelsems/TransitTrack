@@ -10,6 +10,11 @@ watch(() => route.fullPath, () => {
 
 const adminNavItems = [
   { label: 'Dashboard', emoji: '📊', to: '/admin' },
+  { label: 'Command Center', emoji: '🌐', to: '/admin/command-center' },
+  { label: 'Tenants', emoji: '🏢', to: '/platform/tenants' },
+  { label: 'Staff & Perms', emoji: '👥', to: '/admin/staff' },
+  { label: 'Support Desk', emoji: '🎧', to: '/admin/support' },
+  { label: 'Nouvelle Expédition', emoji: '➕', to: '/admin/shipments/create' },
   { label: 'Rapports', emoji: '🧾', to: '/admin/reports' },
   { label: 'Mes Tarifs', emoji: '💰', to: '/admin/rates' },
   { label: 'QR Code', emoji: '📱', to: '/admin/qr' },
@@ -19,6 +24,10 @@ const adminNavItems = [
   { label: 'Témoignages', emoji: '💬', to: '/admin/platform-testimonials' },
   { label: 'Config Paiements', emoji: '⚙️', to: '/admin/payment-config' },
   { label: 'Gestion Plans', emoji: '📋', to: '/admin/plans' },
+  { label: 'Réputation', emoji: '⭐', to: '/admin/reputation' },
+  { label: 'Config Globale', emoji: '🌍', to: '/admin/global-config' },
+  { label: 'Inventaire', emoji: '📦', to: '/admin/inventory' },
+  { label: 'Infrastructure', emoji: '🖥️', to: '/admin/infrastructure' },
 ]
 </script>
 

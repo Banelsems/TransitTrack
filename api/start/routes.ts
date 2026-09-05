@@ -25,6 +25,11 @@ import TestimonialsController from '#controllers/testimonials_controller'
 import AdminTestimonialsController from '#controllers/admin_testimonials_controller'
 import DemoController from '#controllers/demo_controller'
 import AdminPlansController from '#controllers/admin_plans_controller'
+import AdminShipmentsController from '#controllers/admin_shipments_controller'
+import AdminUsersController from '#controllers/admin_users_controller'
+import AdminSupportController from '#controllers/admin_support_controller'
+import AdminSystemController from '#controllers/admin_system_controller'
+import SuperAdminTenantsController from '#controllers/super_admin_tenants_controller'
 const GlobalSearchController = () => import('#controllers/global_search_controller')
 const StripeWebhookController = () => import('#controllers/stripe_webhook_controller')
 
@@ -73,9 +78,43 @@ router
     router.get('/rates', [AdminRatesController, 'index'])
     router.post('/rates', [AdminRatesController, 'store'])
     router.patch('/rates/:id', [AdminRatesController, 'update'])
+    // Packages CRUD
+    router.get('/packages', [AdminPackagesController, 'index'])
+    router.get('/packages/:id', [AdminPackagesController, 'show'])
+    router.patch('/packages/:id', [AdminPackagesController, 'update'])
+    router.post('/packages/:id/events', [AdminPackagesController, 'addEvent'])
+    router.delete('/packages/:id/events/:eventId', [AdminPackagesController, 'removeEvent'])
+    router.get('/packages/:id/label', [AdminPackagesController, 'label'])
     router.get('/packages/by-tracking/:trackingNumber', [AdminPackagesController, 'findByTrackingNumber'])
     router.patch('/packages/:id/payment', [AdminPackagesController, 'updatePayment'])
-    
+
+    // Shipments CRUD
+    router.get('/shipments', [AdminShipmentsController, 'index'])
+    router.post('/shipments', [AdminShipmentsController, 'store'])
+    router.get('/shipments/:id', [AdminShipmentsController, 'show'])
+    router.patch('/shipments/:id', [AdminShipmentsController, 'update'])
+    router.delete('/shipments/:id', [AdminShipmentsController, 'destroy'])
+    router.post('/shipments/:id/dispatch', [AdminShipmentsController, 'dispatch'])
+
+    // Staff/Users CRUD
+    router.get('/users', [AdminUsersController, 'index'])
+    router.post('/users', [AdminUsersController, 'store'])
+    router.get('/users/:id', [AdminUsersController, 'show'])
+    router.patch('/users/:id', [AdminUsersController, 'update'])
+    router.delete('/users/:id', [AdminUsersController, 'destroy'])
+
+    // Support tickets
+    router.get('/support/tickets', [AdminSupportController, 'index'])
+    router.post('/support/tickets', [AdminSupportController, 'store'])
+    router.get('/support/tickets/:id', [AdminSupportController, 'show'])
+    router.post('/support/tickets/:id/messages', [AdminSupportController, 'addMessage'])
+    router.patch('/support/tickets/:id', [AdminSupportController, 'update'])
+
+    // System
+    router.get('/system/health', [AdminSystemController, 'health'])
+    router.get('/system/audit-logs', [AdminSystemController, 'auditLogs'])
+    router.get('/command-center/summary', [AdminSystemController, 'commandCenterSummary'])
+
     // Notifications
     router.post('/device-token', [NotificationsController, 'registerDevice'])
     router.delete('/device-token', [NotificationsController, 'removeDevice'])
@@ -131,6 +170,7 @@ router.group(() => {
   // Testimonials management
   router.get('/testimonials', [AdminTestimonialsController, 'index'])
   router.get('/testimonials/pending', [AdminTestimonialsController, 'pending'])
+  router.get('/testimonials/metrics', [AdminTestimonialsController, 'metrics'])
   router.put('/testimonials/:id/moderate', [AdminTestimonialsController, 'moderate'])
   router.put('/testimonials/:id/feature', [AdminTestimonialsController, 'feature'])
   router.post('/testimonials/:id/reply', [AdminTestimonialsController, 'reply'])
@@ -148,4 +188,14 @@ router.group(() => {
   router.post('/demo/reset', [DemoController, 'reset'])
 }).prefix('/api/admin')
   .use(middleware.tenantDb())
+  .use(middleware.adminJwt())
+
+// ─── SuperAdmin Tenants Routes ───────────────────────────────────────────────
+router.group(() => {
+  router.get('/tenants', [SuperAdminTenantsController, 'index'])
+  router.post('/tenants', [SuperAdminTenantsController, 'store'])
+  router.get('/tenants/:id', [SuperAdminTenantsController, 'show'])
+  router.patch('/tenants/:id', [SuperAdminTenantsController, 'update'])
+  router.get('/metrics', [SuperAdminTenantsController, 'metrics'])
+}).prefix('/api/superadmin')
   .use(middleware.adminJwt())

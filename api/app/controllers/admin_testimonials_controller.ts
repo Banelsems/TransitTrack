@@ -68,4 +68,14 @@ export default class AdminTestimonialsController {
     await testimonialService.deleteTestimonial(params.id)
     return response.noContent()
   }
+
+  async metrics({ response }: HttpContext) {
+    const stats = await testimonialService.getTestimonialStats()
+    const pending = await testimonialService.getPendingTestimonials()
+
+    return response.ok({
+      ...stats,
+      pendingCount: pending.length,
+    })
+  }
 }

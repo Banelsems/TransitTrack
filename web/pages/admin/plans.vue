@@ -1,358 +1,301 @@
 <template>
-  <div class="space-y-6">
+  <div class="space-y-8">
+    <!-- Header -->
     <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight">Gestion des Plans</h1>
-        <p class="mt-1 text-sm text-muted-foreground">Créez et gérez les plans tarifaires de la plateforme</p>
+        <h1 class="text-2xl font-bold tracking-tight text-white">Plan & Feature Management</h1>
+        <p class="mt-1 text-sm text-slate-400">Configure subscription tiers, feature availability, and pricing architecture.</p>
       </div>
-      <UiButton size="sm" @click="openCreateModal">+ Nouveau plan</UiButton>
+      <div class="flex items-center gap-3">
+        <button class="flex items-center gap-2 px-4 py-2 bg-[#1e293b] border border-white/10 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 transition-colors">
+          <Settings class="h-4 w-4" />
+          Manage Master Features
+        </button>
+        <button class="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-sm font-medium transition-colors">
+          <Plus class="h-4 w-4" />
+          New Plan
+        </button>
+      </div>
     </div>
 
-    <!-- Plans List -->
-    <div v-if="loading" class="text-center text-muted-foreground py-12">Chargement...</div>
-
-    <div v-else-if="plans.length" class="space-y-4">
+    <!-- Plans Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
       <div
         v-for="plan in plans"
-        :key="plan.id"
-        class="rounded-2xl border bg-surface p-5 shadow-sm"
+        :key="plan.name"
+        class="bg-[#1e293b] border border-white/5 rounded-2xl p-6 flex flex-col relative group"
+        :class="plan.popular ? 'ring-2 ring-blue-500' : ''"
       >
-        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-          <div class="flex-1 min-w-0">
-            <div class="flex items-center gap-3 mb-2">
-              <h3 class="text-lg font-bold text-text-primary">{{ plan.name }}</h3>
-              <span v-if="plan.is_popular" class="rounded-full bg-primary-500/10 text-primary-500 px-2 py-0.5 text-xs font-medium">Populaire</span>
-              <span v-if="!plan.is_active" class="rounded-full bg-red-500/10 text-red-500 px-2 py-0.5 text-xs font-medium">Inactif</span>
-              <span class="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">{{ plan.code }}</span>
-            </div>
-            <p class="text-sm text-muted-foreground mb-3">{{ plan.description || 'Aucune description' }}</p>
+        <div v-if="plan.popular" class="absolute -top-3 left-1/2 -translate-x-1/2 bg-blue-500 text-white text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full shadow-lg">
+          Most Popular
+        </div>
 
-            <!-- Pricing -->
-            <div class="flex items-center gap-6 text-sm mb-3">
-              <div>
-                <span class="text-muted-foreground">Mensuel:</span>
-                <span class="font-semibold text-text-primary ml-1">${{ plan.price_monthly }}</span>
-              </div>
-              <div>
-                <span class="text-muted-foreground">Annuel:</span>
-                <span class="font-semibold text-text-primary ml-1">{{ plan.price_yearly ? `$${plan.price_yearly}` : '—' }}</span>
-              </div>
-              <div>
-                <span class="text-muted-foreground">Colis/mois:</span>
-                <span class="font-semibold text-text-primary ml-1">{{ plan.max_packages_per_month ?? 'Illimité' }}</span>
-              </div>
-              <div>
-                <span class="text-muted-foreground">Utilisateurs:</span>
-                <span class="font-semibold text-text-primary ml-1">{{ plan.max_users ?? 'Illimité' }}</span>
-              </div>
-            </div>
+        <div class="flex justify-between items-start mb-6">
+          <div class="h-10 w-10 rounded-lg flex items-center justify-center" :class="plan.iconBg">
+            <component :is="plan.icon" class="h-5 w-5" :class="plan.iconColor" />
+          </div>
+          <span
+            class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider"
+            :class="plan.active ? 'bg-emerald-500/10 text-emerald-500' : 'bg-slate-500/10 text-slate-500'"
+          >
+            {{ plan.active ? 'Active' : 'Inactive' }}
+          </span>
+        </div>
 
-            <!-- Features -->
-            <div class="flex flex-wrap gap-2">
-              <span v-if="plan.custom_branding" class="rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 px-2 py-0.5 text-xs">Marque blanche</span>
-              <span v-if="plan.whatsapp_notifications" class="rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 px-2 py-0.5 text-xs">WhatsApp</span>
-              <span v-if="plan.online_payments" class="rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 px-2 py-0.5 text-xs">Paiements en ligne</span>
-              <span v-if="plan.custom_domain" class="rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 px-2 py-0.5 text-xs">Domaine perso</span>
-              <span v-if="plan.api_access" class="rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 px-2 py-0.5 text-xs">API</span>
-              <span v-if="plan.priority_support" class="rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 px-2 py-0.5 text-xs">Support prioritaire</span>
+        <h3 class="text-lg font-bold text-white mb-1">{{ plan.name }}</h3>
+        <div class="text-[10px] text-slate-500 font-bold uppercase tracking-wider mb-2">Monthly Price ($)</div>
+
+        <div class="bg-[#0f172a] border border-white/10 rounded-lg px-3 py-2 text-xl font-bold text-white mb-6 flex items-center">
+          <span class="text-slate-500 text-sm mr-1">$</span>
+          {{ plan.price }}
+        </div>
+
+        <!-- Usage Limits -->
+        <div class="space-y-4 mb-8">
+          <div class="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Usage Limits</div>
+
+          <div>
+            <div class="flex justify-between text-xs mb-2">
+              <span class="text-slate-400">Monthly Packages</span>
+              <span class="font-bold text-white">{{ plan.limits.packages }}</span>
             </div>
+            <div class="h-1.5 w-full bg-[#0f172a] rounded-full overflow-hidden">
+              <div class="h-full bg-blue-500 rounded-full" :style="{ width: `${plan.limits.packagesPct}%` }"></div>
+            </div>
+            <input type="range" class="w-full mt-2 opacity-0 h-0" /> <!-- Mock slider interaction -->
+            <div class="h-3 w-3 bg-blue-500 rounded-full border-2 border-[#1e293b] -mt-2.5 relative z-10 cursor-pointer" :style="{ marginLeft: `${plan.limits.packagesPct}%` }"></div>
           </div>
 
-          <!-- Actions -->
-          <div class="flex items-center gap-2 shrink-0">
-            <button @click="editPlan(plan)" class="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-text-secondary hover:bg-muted transition-colors">
-              Modifier
-            </button>
-            <button @click="toggleActive(plan)" class="rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors"
-              :class="plan.is_active ? 'border-amber-500/30 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10' : 'border-emerald-500/30 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10'"
-            >
-              {{ plan.is_active ? 'Désactiver' : 'Activer' }}
-            </button>
-            <button @click="confirmDelete(plan)" class="rounded-lg border border-red-500/30 px-3 py-1.5 text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-500/10 transition-colors">
-              Supprimer
-            </button>
+          <div>
+            <div class="flex justify-between text-xs mb-2">
+              <span class="text-slate-400">User Seats</span>
+              <span class="font-bold text-white">{{ plan.limits.seats }}</span>
+            </div>
+            <div class="h-1.5 w-full bg-[#0f172a] rounded-full overflow-hidden">
+              <div class="h-full bg-blue-500 rounded-full" :style="{ width: `${plan.limits.seatsPct}%` }"></div>
+            </div>
+             <div class="h-3 w-3 bg-blue-500 rounded-full border-2 border-[#1e293b] -mt-2.5 relative z-10 cursor-pointer" :style="{ marginLeft: `${plan.limits.seatsPct}%` }"></div>
+          </div>
+        </div>
+
+        <!-- Feature Set -->
+        <div class="flex-1">
+          <div class="text-[10px] text-slate-500 font-bold uppercase tracking-wider mb-3">Feature Set</div>
+          <div class="space-y-2">
+            <label v-for="feat in plan.features" :key="feat.name" class="flex items-center justify-between cursor-pointer group/item">
+              <span class="text-sm text-slate-300 group-hover/item:text-white transition-colors">{{ feat.name }}</span>
+              <div
+                class="h-4 w-4 rounded border flex items-center justify-center transition-colors"
+                :class="feat.enabled ? 'bg-blue-500 border-blue-500' : 'border-slate-600 bg-transparent'"
+              >
+                <Check v-if="feat.enabled" class="h-3 w-3 text-white" />
+              </div>
+            </label>
           </div>
         </div>
       </div>
     </div>
 
-    <div v-else class="text-center text-muted-foreground py-12">
-      Aucun plan configuré. Créez votre premier plan.
-    </div>
+    <!-- Platform Feature Ecosystem -->
+    <div class="bg-[#1e293b] border border-white/5 rounded-2xl overflow-hidden">
+      <div class="p-6 border-b border-white/5 flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-bold text-white">Platform Feature Ecosystem</h2>
+          <p class="text-sm text-slate-400">Manage all features available to be assigned to plans.</p>
+        </div>
+        <button class="px-4 py-2 bg-[#0f172a] border border-white/10 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 transition-colors">
+          Add Feature Flag
+        </button>
+      </div>
 
-    <div v-if="error" class="rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-sm">
-      {{ error }}
-    </div>
+      <div class="divide-y divide-white/5">
+        <div class="px-6 py-3 bg-[#0f172a]/50 flex text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+          <div class="flex-1">Feature Name</div>
+          <div class="w-32">Status</div>
+          <div class="w-32">Availability</div>
+          <div class="w-20 text-right">Actions</div>
+        </div>
 
-    <!-- Create/Edit Modal -->
-    <Teleport to="body">
-      <Transition
-        enter-active-class="transition-opacity duration-200"
-        enter-from-class="opacity-0"
-        enter-to-class="opacity-100"
-        leave-active-class="transition-opacity duration-150"
-        leave-from-class="opacity-100"
-        leave-to-class="opacity-0"
-      >
-        <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" @click.self="showModal = false">
-          <div class="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border bg-surface p-6 shadow-xl">
-            <h2 class="text-lg font-bold text-text-primary mb-4">{{ editingPlan ? 'Modifier le plan' : 'Nouveau plan' }}</h2>
-
-            <div class="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label class="block text-xs font-medium text-muted-foreground mb-1">Nom *</label>
-                <input v-model="form.name" type="text" class="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-text-primary focus:border-primary-500 focus:outline-none" placeholder="Standard" />
+        <div v-for="feature in features" :key="feature.name" class="px-6 py-4 flex items-center hover:bg-white/5 transition-colors group">
+          <div class="flex-1">
+            <div class="flex items-center gap-3">
+              <div class="p-2 rounded-lg bg-[#0f172a] text-slate-400">
+                <component :is="feature.icon" class="h-4 w-4" />
               </div>
               <div>
-                <label class="block text-xs font-medium text-muted-foreground mb-1">Code *</label>
-                <input v-model="form.code" type="text" class="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-text-primary focus:border-primary-500 focus:outline-none" placeholder="standard" />
+                <div class="text-sm font-bold text-white">{{ feature.name }}</div>
+                <div class="text-xs text-slate-500">{{ feature.description }}</div>
               </div>
-              <div class="sm:col-span-2">
-                <label class="block text-xs font-medium text-muted-foreground mb-1">Description</label>
-                <textarea v-model="form.description" rows="2" class="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-text-primary focus:border-primary-500 focus:outline-none resize-none" placeholder="Description du plan..." />
-              </div>
-              <div>
-                <label class="block text-xs font-medium text-muted-foreground mb-1">Prix mensuel ($) *</label>
-                <input v-model.number="form.price_monthly" type="number" min="0" step="0.01" class="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-text-primary focus:border-primary-500 focus:outline-none" />
-              </div>
-              <div>
-                <label class="block text-xs font-medium text-muted-foreground mb-1">Prix annuel ($)</label>
-                <input v-model.number="form.price_yearly" type="number" min="0" step="0.01" class="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-text-primary focus:border-primary-500 focus:outline-none" />
-              </div>
-              <div>
-                <label class="block text-xs font-medium text-muted-foreground mb-1">Max colis/mois</label>
-                <input v-model.number="form.max_packages_per_month" type="number" min="0" class="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-text-primary focus:border-primary-500 focus:outline-none" placeholder="Vide = illimité" />
-              </div>
-              <div>
-                <label class="block text-xs font-medium text-muted-foreground mb-1">Max utilisateurs</label>
-                <input v-model.number="form.max_users" type="number" min="0" class="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-text-primary focus:border-primary-500 focus:outline-none" placeholder="Vide = illimité" />
-              </div>
-              <div>
-                <label class="block text-xs font-medium text-muted-foreground mb-1">Devise</label>
-                <input v-model="form.currency" type="text" class="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-text-primary focus:border-primary-500 focus:outline-none" placeholder="USD" />
-              </div>
-              <div>
-                <label class="block text-xs font-medium text-muted-foreground mb-1">Ordre d'affichage</label>
-                <input v-model.number="form.display_order" type="number" min="0" class="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-text-primary focus:border-primary-500 focus:outline-none" />
-              </div>
-            </div>
-
-            <!-- Feature Toggles -->
-            <div class="mt-5">
-              <h3 class="text-sm font-semibold text-text-primary mb-3">Fonctionnalités incluses</h3>
-              <div class="grid gap-2 sm:grid-cols-2">
-                <label v-for="feat in featureToggles" :key="feat.key" class="flex items-center gap-2 rounded-lg border border-border px-3 py-2 cursor-pointer hover:bg-muted transition-colors">
-                  <input type="checkbox" v-model="form[feat.key]" class="rounded border-border text-primary-500 focus:ring-primary-500" />
-                  <span class="text-sm text-text-secondary">{{ feat.label }}</span>
-                </label>
-              </div>
-            </div>
-
-            <!-- Flags -->
-            <div class="mt-4 flex items-center gap-6">
-              <label class="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" v-model="form.is_active" class="rounded border-border text-primary-500 focus:ring-primary-500" />
-                <span class="text-sm text-text-secondary">Actif</span>
-              </label>
-              <label class="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" v-model="form.is_popular" class="rounded border-border text-primary-500 focus:ring-primary-500" />
-                <span class="text-sm text-text-secondary">Populaire (badge)</span>
-              </label>
-            </div>
-
-            <!-- Actions -->
-            <div class="flex items-center justify-end gap-3 mt-6 pt-4 border-t border-border">
-              <button @click="showModal = false" class="rounded-lg border border-border px-4 py-2 text-sm font-medium text-text-secondary hover:bg-muted transition-colors">
-                Annuler
-              </button>
-              <button @click="savePlan" :disabled="saving" class="rounded-lg bg-primary-500 px-4 py-2 text-sm font-medium text-white hover:bg-primary-600 transition-colors disabled:opacity-50">
-                {{ saving ? 'Enregistrement...' : (editingPlan ? 'Mettre à jour' : 'Créer') }}
-              </button>
             </div>
           </div>
-        </div>
-      </Transition>
-    </Teleport>
-
-    <!-- Delete Confirmation -->
-    <Teleport to="body">
-      <Transition
-        enter-active-class="transition-opacity duration-200"
-        enter-from-class="opacity-0"
-        enter-to-class="opacity-100"
-        leave-active-class="transition-opacity duration-150"
-        leave-from-class="opacity-100"
-        leave-to-class="opacity-0"
-      >
-        <div v-if="showDeleteConfirm" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" @click.self="showDeleteConfirm = false">
-          <div class="w-full max-w-sm rounded-2xl border bg-surface p-6 shadow-xl">
-            <h2 class="text-lg font-bold text-text-primary mb-2">Supprimer le plan</h2>
-            <p class="text-sm text-muted-foreground mb-6">
-              Êtes-vous sûr de vouloir supprimer le plan <strong>{{ deletingPlan?.name }}</strong> ? Cette action est irréversible.
-            </p>
-            <div class="flex items-center justify-end gap-3">
-              <button @click="showDeleteConfirm = false" class="rounded-lg border border-border px-4 py-2 text-sm font-medium text-text-secondary hover:bg-muted transition-colors">
-                Annuler
-              </button>
-              <button @click="deletePlan" :disabled="saving" class="rounded-lg bg-red-500 px-4 py-2 text-sm font-medium text-white hover:bg-red-600 transition-colors disabled:opacity-50">
-                {{ saving ? 'Suppression...' : 'Supprimer' }}
-              </button>
+          <div class="w-32">
+            <div class="flex items-center gap-2">
+              <div class="h-2 w-2 rounded-full" :class="feature.status === 'Live' ? 'bg-emerald-500' : 'bg-amber-500'"></div>
+              <span class="text-sm text-slate-300">{{ feature.status }}</span>
             </div>
           </div>
+          <div class="w-32 flex -space-x-1">
+            <div
+              v-for="plan in feature.availability"
+              :key="plan"
+              class="h-6 w-6 rounded-full border-2 border-[#1e293b] flex items-center justify-center text-[8px] font-bold text-white"
+              :class="planColor(plan)"
+            >
+              {{ plan[0] }}
+            </div>
+          </div>
+          <div class="w-20 text-right">
+             <button class="text-slate-500 hover:text-white transition-colors">
+               <Settings class="h-4 w-4" />
+             </button>
+          </div>
         </div>
-      </Transition>
-    </Teleport>
+      </div>
+    </div>
+
+    <!-- Unsaved Changes Toast -->
+    <Transition
+      enter-active-class="transition ease-out duration-300"
+      enter-from-class="translate-y-full opacity-0"
+      enter-to-class="translate-y-0 opacity-100"
+      leave-active-class="transition ease-in duration-200"
+      leave-from-class="translate-y-0 opacity-100"
+      leave-to-class="translate-y-full opacity-0"
+    >
+      <div v-if="hasChanges" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 w-full max-w-2xl bg-blue-600 rounded-xl shadow-2xl p-4 flex items-center justify-between">
+        <div class="flex items-center gap-4">
+          <div class="h-8 w-8 bg-white/20 rounded-full flex items-center justify-center">
+            <Info class="h-5 w-5 text-white" />
+          </div>
+          <div>
+            <div class="text-sm font-bold text-white">Unsaved changes detected</div>
+            <div class="text-xs text-blue-100">You have modified pricing and feature sets for 2 plans.</div>
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <button @click="hasChanges = false" class="px-4 py-2 rounded-lg text-sm font-bold text-white hover:bg-white/10 transition-colors">Discard</button>
+          <button @click="saveChanges" class="px-4 py-2 bg-white text-blue-600 rounded-lg text-sm font-bold hover:bg-blue-50 transition-colors shadow-lg">Save All Changes</button>
+        </div>
+      </div>
+    </Transition>
   </div>
 </template>
 
 <script setup lang="ts">
-definePageMeta({ layout: 'admin' })
+import {
+  Settings,
+  Plus,
+  Leaf,
+  Zap,
+  Diamond,
+  Star,
+  Check,
+  MessageCircle,
+  MapPin,
+  Info
+} from 'lucide-vue-next'
 
-const { apiBase, authHeaders, requireAuth } = useAdminAuth()
-
-const plans = ref<any[]>([])
-const loading = ref(true)
-const saving = ref(false)
-const error = ref<string | null>(null)
-const showModal = ref(false)
-const showDeleteConfirm = ref(false)
-const editingPlan = ref<any>(null)
-const deletingPlan = ref<any>(null)
-
-const defaultForm = () => ({
-  name: '',
-  code: '',
-  description: '',
-  price_monthly: 0,
-  price_yearly: null as number | null,
-  currency: 'USD',
-  max_packages_per_month: null as number | null,
-  max_users: null as number | null,
-  custom_branding: false,
-  whatsapp_notifications: false,
-  online_payments: false,
-  custom_domain: false,
-  api_access: false,
-  priority_support: false,
-  is_active: true,
-  is_popular: false,
-  display_order: 0,
+definePageMeta({
+  layout: 'admin'
 })
 
-const form = ref<Record<string, any>>(defaultForm())
+const hasChanges = ref(true)
 
-const featureToggles = [
-  { key: 'custom_branding', label: 'Personnalisation (Logo/Couleurs)' },
-  { key: 'whatsapp_notifications', label: 'Notifications WhatsApp' },
-  { key: 'online_payments', label: 'Paiements en ligne' },
-  { key: 'custom_domain', label: 'Domaine personnalisé' },
-  { key: 'api_access', label: 'API dédiée' },
-  { key: 'priority_support', label: 'Support prioritaire 24/7' },
+const plans = ref([
+  {
+    name: 'Standard',
+    icon: Leaf,
+    iconBg: 'bg-slate-700/50',
+    iconColor: 'text-slate-300',
+    price: 199,
+    active: true,
+    popular: false,
+    limits: { packages: 500, packagesPct: 15, seats: 5, seatsPct: 10 },
+    features: [
+      { name: 'Basic Tracking', enabled: true },
+      { name: 'WhatsApp Alerts', enabled: false },
+      { name: 'Custom Domain', enabled: false },
+      { name: 'White-labeling', enabled: false },
+    ]
+  },
+  {
+    name: 'Pro',
+    icon: Zap,
+    iconBg: 'bg-blue-500/20',
+    iconColor: 'text-blue-500',
+    price: 499,
+    active: true,
+    popular: true,
+    limits: { packages: '2,500', packagesPct: 45, seats: 20, seatsPct: 35 },
+    features: [
+      { name: 'Basic Tracking', enabled: true },
+      { name: 'WhatsApp Alerts', enabled: true },
+      { name: 'Custom Domain', enabled: false },
+      { name: 'API Access (Ltd)', enabled: true },
+    ]
+  },
+  {
+    name: 'Premium',
+    icon: Diamond,
+    iconBg: 'bg-purple-500/20',
+    iconColor: 'text-purple-500',
+    price: 999,
+    active: true,
+    popular: false,
+    limits: { packages: '10,000', packagesPct: 75, seats: 100, seatsPct: 70 },
+    features: [
+      { name: 'WhatsApp Alerts', enabled: true },
+      { name: 'Custom Domain', enabled: true },
+      { name: 'Advanced Reporting', enabled: true },
+      { name: 'Priority Support', enabled: true },
+    ]
+  },
+  {
+    name: 'VIP / Enterprise',
+    icon: Star,
+    iconBg: 'bg-amber-500/20',
+    iconColor: 'text-amber-500',
+    price: 2499,
+    active: false,
+    popular: false,
+    limits: { packages: 'UNLIMITED', packagesPct: 100, seats: 'UNLIMITED', seatsPct: 100 },
+    features: [
+      { name: 'White-labeling', enabled: true },
+      { name: 'Full API Access', enabled: true },
+      { name: 'Insurance Integration', enabled: true },
+      { name: 'Dedicated Manager', enabled: true },
+    ]
+  }
+])
+
+const features = [
+  {
+    name: 'WhatsApp Notifications',
+    description: 'Real-time delivery status via WhatsApp',
+    icon: MessageCircle,
+    status: 'Live',
+    availability: ['Pro', 'Premium', 'VIP']
+  },
+  {
+    name: 'Real-time GPS Tracking',
+    description: 'Integration with hardware GPS devices',
+    icon: MapPin,
+    status: 'Beta',
+    availability: ['VIP']
+  }
 ]
 
-function openCreateModal() {
-  editingPlan.value = null
-  form.value = defaultForm()
-  showModal.value = true
-}
-
-function editPlan(plan: any) {
-  editingPlan.value = plan
-  form.value = {
-    name: plan.name,
-    code: plan.code,
-    description: plan.description || '',
-    price_monthly: plan.price_monthly,
-    price_yearly: plan.price_yearly,
-    currency: plan.currency || 'USD',
-    max_packages_per_month: plan.max_packages_per_month,
-    max_users: plan.max_users,
-    custom_branding: !!plan.custom_branding,
-    whatsapp_notifications: !!plan.whatsapp_notifications,
-    online_payments: !!plan.online_payments,
-    custom_domain: !!plan.custom_domain,
-    api_access: !!plan.api_access,
-    priority_support: !!plan.priority_support,
-    is_active: !!plan.is_active,
-    is_popular: !!plan.is_popular,
-    display_order: plan.display_order ?? 0,
-  }
-  showModal.value = true
-}
-
-function confirmDelete(plan: any) {
-  deletingPlan.value = plan
-  showDeleteConfirm.value = true
-}
-
-async function loadPlans() {
-  if (!(await requireAuth())) return
-  loading.value = true
-  error.value = null
-  try {
-    plans.value = await $fetch<any[]>(`${apiBase}/api/admin/plans`, {
-      headers: authHeaders(),
-    })
-  } catch (e: any) {
-    error.value = e?.data?.message ?? 'Erreur de chargement'
-  } finally {
-    loading.value = false
+function planColor(name: string) {
+  switch (name) {
+    case 'Pro': return 'bg-blue-500'
+    case 'Premium': return 'bg-purple-500'
+    case 'VIP': return 'bg-amber-500'
+    default: return 'bg-slate-500'
   }
 }
 
-async function savePlan() {
-  if (!(await requireAuth())) return
-  saving.value = true
-  error.value = null
-  try {
-    const url = editingPlan.value
-      ? `${apiBase}/api/admin/plans/${editingPlan.value.id}`
-      : `${apiBase}/api/admin/plans`
-    await $fetch(url, {
-      method: editingPlan.value ? 'PUT' : 'POST',
-      headers: authHeaders(),
-      body: form.value,
-    })
-    showModal.value = false
-    await loadPlans()
-  } catch (e: any) {
-    error.value = e?.data?.message ?? 'Erreur lors de l\'enregistrement'
-  } finally {
-    saving.value = false
-  }
+function saveChanges() {
+  hasChanges.value = false
+  // Simulate save
 }
-
-async function toggleActive(plan: any) {
-  if (!(await requireAuth())) return
-  try {
-    await $fetch(`${apiBase}/api/admin/plans/${plan.id}`, {
-      method: 'PUT',
-      headers: authHeaders(),
-      body: { is_active: !plan.is_active },
-    })
-    await loadPlans()
-  } catch (e: any) {
-    error.value = e?.data?.message ?? 'Erreur'
-  }
-}
-
-async function deletePlan() {
-  if (!(await requireAuth()) || !deletingPlan.value) return
-  saving.value = true
-  try {
-    await $fetch(`${apiBase}/api/admin/plans/${deletingPlan.value.id}`, {
-      method: 'DELETE',
-      headers: authHeaders(),
-    })
-    showDeleteConfirm.value = false
-    deletingPlan.value = null
-    await loadPlans()
-  } catch (e: any) {
-    error.value = e?.data?.message ?? 'Erreur lors de la suppression'
-  } finally {
-    saving.value = false
-  }
-}
-
-onMounted(() => loadPlans())
 </script>
